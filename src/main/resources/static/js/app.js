@@ -1,0 +1,293 @@
+(() => {
+  const state = {
+    token: localStorage.getItem("cf_token") || "",
+    userId: localStorage.getItem("cf_userId") || "",
+    nickname: localStorage.getItem("cf_nickname") || "",
+    items: [],
+    selectedId: null,
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const toastEl = $("toast");
+
+  function toast(msg, isError = false) {
+    toastEl.textContent = msg;
+    toastEl.classList.toggle("error", isError);
+    toastEl.classList.add("show");
+    clearTimeout(toastEl._t);
+    toastEl._t = setTimeout(() => toastEl.classList.remove("show"), 2800);
+  }
+
+  function saveSession({ token, userId, nickname }) {
+    state.token = token || "";
+    state.userId = userId != null ? String(userId) : "";
+    state.nickname = nickname || "";
+    localStorage.setItem("cf_token", state.token);
+    localStorage.setItem("cf_userId", state.userId);
+    localStorage.setItem("cf_nickname", state.nickname);
+    renderSession();
+  }
+
+  function clearSession() {
+    saveSession({ token: "", userId: "", nickname: "" });
+    toast("已退出（Token 已清除）");
+  }
+
+  function renderSession() {
+    const label = $("whoLabel");
+    if (state.token) {
+      label.textContent = `${state.nickname || "用户"} · id ${state.userId}`;
+    } else {
+      label.textContent = "未登录";
+    }
+  }
+
+  async function api(path, options = {}) {
+    const headers = Object.assign({ "Content-Type": "application/json" }, options.headers || {});
+    if (options.auth) {
+      if (!state.token) {
+        throw new Error("请先登录");
+      }
+      headers["X-Token"] = state.token;
+    }
+    const res = await fetch(path, { ...options, headers });
+    const text = await res.text();
+    let body = null;
+    try {
+      body = text ? JSON.parse(text) : null;
+    } catch {
+      throw new Error(text || `HTTP ${res.status}`);
+    }
+    if (!res.ok || (body && typeof body.code === "number" && body.code !== 0)) {
+      const msg = (body && body.message) || `请求失败 (${res.status})`;
+      throw new Error(msg);
+    }
+    return body ? body.data : null;
+  }
+
+  function statusBadge(status) {
+    return `<span class="badge badge-${status}">${status}</span>`;
+  }
+
+  function typeBadge(type) {
+    return `<span class="badge badge-${type}">${type === "LOST" ? "失物" : "拾物"}</span>`;
+  }
+
+  async function loadItems() {
+    const type = $("filterType").value;
+    const status = $("filterStatus").value;
+    const q = new URLSearchParams();
+    if (type) q.set("type", type);
+    if (status) q.set("status", status);
+    const qs = q.toString();
+    state.items = (await api(`/api/items${qs ? `?${qs}` : ""}`)) || [];
+    renderItemList();
+    if (state.selectedId) {
+      const still = state.items.find((i) => i.id === state.selectedId);
+      if (still) {
+        await selectItem(state.selectedId);
+      } else {
+        state.selectedId = null;
+        $("detailEmpty").classList.remove("hidden");
+        $("detailBody").classList.add("hidden");
+      }
+    }
+  }
+
+  function renderItemList() {
+    const box = $("itemList");
+    if (!state.items.length) {
+      box.innerHTML = `<div class="detail-empty">暂无启事，登录后可以发布一条。</div>`;
+      return;
+    }
+    box.innerHTML = state.items
+      .map(
+        (item) => `
+      <button type="button" class="item ${item.id === state.selectedId ? "active" : ""}" data-id="${item.id}">
+        <div class="title">${escapeHtml(item.title)}</div>
+        ${typeBadge(item.type)}
+        <div class="meta">#${item.id} · ${escapeHtml(item.location || "地点未填")} · 发布者 ${item.userId} · ${statusBadge(item.status)}</div>
+      </button>`
+      )
+      .join("");
+
+    box.querySelectorAll(".item").forEach((el) => {
+      el.addEventListener("click", () => selectItem(Number(el.dataset.id)));
+    });
+  }
+
+  async function selectItem(id) {
+    state.selectedId = id;
+    renderItemList();
+    const item = await api(`/api/items/${id}`);
+    $("detailEmpty").classList.add("hidden");
+    $("detailBody").classList.remove("hidden");
+    $("detailTitle").textContent = item.title;
+    $("detailBadges").innerHTML = `${typeBadge(item.type)} ${statusBadge(item.status)}`;
+    $("detailDesc").textContent = item.description || "暂无描述";
+    $("detailId").textContent = item.id;
+    $("detailUser").textContent = item.userId;
+    $("detailLoc").textContent = item.location || "—";
+    $("detailTime").textContent = item.createdAt || "—";
+
+    const canApply = item.status === "OPEN" && state.token && String(item.userId) !== state.userId;
+    $("applyBox").classList.toggle("hidden", !canApply);
+
+    const claims = (await api(`/api/claims?itemId=${id}`)) || [];
+    renderClaims(claims, item);
+  }
+
+  function renderClaims(claims, item) {
+    const box = $("claimList");
+    if (!claims.length) {
+      box.innerHTML = `<div class="detail-empty">暂无认领申请。</div>`;
+      return;
+    }
+    const iAmOwner = state.token && String(item.userId) === state.userId;
+    box.innerHTML = claims
+      .map((c) => {
+        const actions =
+          iAmOwner && c.status === "PENDING"
+            ? `<div class="row">
+                <button type="button" class="btn btn-primary" data-act="approve" data-id="${c.id}">确认</button>
+                <button type="button" class="btn btn-danger" data-act="reject" data-id="${c.id}">拒绝</button>
+              </div>`
+            : "";
+        return `<div class="claim-item">
+          <div>
+            <div><strong>#${c.id}</strong> 申请人 ${c.claimantId} ${statusBadge(c.status)}</div>
+            <div class="meta" style="margin-top:4px;color:#60707a;font-size:0.86rem;">${escapeHtml(c.message || "无说明")}</div>
+          </div>
+          ${actions}
+        </div>`;
+      })
+      .join("");
+
+    box.querySelectorAll("button[data-act]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          const act = btn.dataset.act;
+          const claimId = btn.dataset.id;
+          await api(`/api/claims/${claimId}/${act}`, { method: "POST", auth: true });
+          toast(act === "approve" ? "已确认认领" : "已拒绝认领");
+          await loadItems();
+          await selectItem(item.id);
+        } catch (e) {
+          toast(e.message, true);
+        }
+      });
+    });
+  }
+
+  function escapeHtml(s) {
+    return String(s)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;");
+  }
+
+  // auth tabs
+  document.querySelectorAll("[data-auth-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tab = btn.dataset.authTab;
+      $("loginForm").classList.toggle("hidden", tab !== "login");
+      $("registerForm").classList.toggle("hidden", tab !== "register");
+    });
+  });
+
+  $("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    try {
+      const data = await api("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({
+          username: fd.get("username"),
+          password: fd.get("password"),
+        }),
+      });
+      saveSession({
+        token: data.token,
+        userId: data.userId,
+        nickname: data.nickname,
+      });
+      toast(`欢迎，${data.nickname}`);
+      await loadItems();
+    } catch (err) {
+      toast(err.message, true);
+    }
+  });
+
+  $("registerForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    try {
+      await api("/api/auth/register", {
+        method: "POST",
+        body: JSON.stringify({
+          username: fd.get("username"),
+          password: fd.get("password"),
+          nickname: fd.get("nickname"),
+        }),
+      });
+      toast("注册成功，请登录");
+      $("loginForm").classList.remove("hidden");
+      $("registerForm").classList.add("hidden");
+    } catch (err) {
+      toast(err.message, true);
+    }
+  });
+
+  $("createForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    try {
+      const item = await api("/api/items", {
+        method: "POST",
+        auth: true,
+        body: JSON.stringify({
+          type: fd.get("type"),
+          title: fd.get("title"),
+          description: fd.get("description"),
+          location: fd.get("location"),
+        }),
+      });
+      toast(`已发布 #${item.id}`);
+      e.target.reset();
+      await loadItems();
+      await selectItem(item.id);
+    } catch (err) {
+      toast(err.message, true);
+    }
+  });
+
+  $("claimForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!state.selectedId) return;
+    const fd = new FormData(e.target);
+    try {
+      const claim = await api("/api/claims", {
+        method: "POST",
+        auth: true,
+        body: JSON.stringify({
+          itemId: state.selectedId,
+          message: fd.get("message"),
+        }),
+      });
+      toast(`认领已提交 #${claim.id}`);
+      e.target.reset();
+      await selectItem(state.selectedId);
+    } catch (err) {
+      toast(err.message, true);
+    }
+  });
+
+  $("refreshBtn").addEventListener("click", () => loadItems().catch((e) => toast(e.message, true)));
+  $("filterType").addEventListener("change", () => loadItems().catch((e) => toast(e.message, true)));
+  $("filterStatus").addEventListener("change", () => loadItems().catch((e) => toast(e.message, true)));
+  $("logoutBtn").addEventListener("click", clearSession);
+
+  renderSession();
+  loadItems().catch((e) => toast(e.message, true));
+})();

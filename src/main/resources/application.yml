@@ -1,0 +1,42 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: campus-founding
+  datasource:
+    # TODO 改成你的 MySQL 账号密码；库名先执行 schema.sql 建好
+    url: jdbc:mysql://localhost:3306/campus_founding?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: root
+    password: 12345678
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      # 表由 schema.sql 创建；开发若懒得同步可临时 update，验收前改回 validate/none
+      ddl-auto: validate
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+  data:
+    redis:
+      host: localhost
+      port: 6379
+app:
+  auth:
+    token-prefix: "login:token:"
+    token-ttl: 1d
+# 若暂时没有 MySQL，可改用下面这段（并注释掉上面 mysql 数据源），仅作本地练手：
+# spring:
+#   datasource:
+#     url: jdbc:h2:mem:campus_founding;MODE=MySQL;DB_CLOSE_DELAY=-1
+#     username: sa
+#     password:
+#     driver-class-name: org.h2.Driver
+#   h2:
+#     console:
+#       enabled: true
+#   jpa:
+#     hibernate:
+#       ddl-auto: update

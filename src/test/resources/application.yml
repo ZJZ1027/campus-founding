@@ -1,0 +1,22 @@
+# 测试不连你的 MySQL，避免 contextLoads 因库不通而红/失败
+spring:
+  datasource:
+    url: jdbc:h2:mem:campus_test;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  # schema.sql 是给 MySQL 手工建库用的（含 CREATE DATABASE），测试用 H2 不能执行
+  sql:
+    init:
+      mode: never
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create-drop
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  h2:
+    console:
+      enabled: false
