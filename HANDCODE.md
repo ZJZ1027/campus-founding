@@ -16,3 +16,4 @@
 2. Maven home 选 **Bundled (Maven 3)**，不要用 Maven 3.10 Wrapper
 3. JDK for importer / Project SDK 用 **17**
 4. Maven 窗口 Reload 成功后再写代码
+5. ##Git.test
