@@ -65,8 +65,17 @@
     return body ? body.data : null;
   }
 
+  const STATUS_TEXT = {
+    OPEN: "招领中",
+    CLAIMED: "已认领",
+    PENDING: "待确认",
+    APPROVED: "已通过",
+    REJECTED: "已拒绝",
+  };
+
   function statusBadge(status) {
-    return `<span class="badge badge-${status}">${status}</span>`;
+    const text = STATUS_TEXT[status] || status;
+    return `<span class="badge badge-${status}">${text}</span>`;
   }
 
   function typeBadge(type) {
@@ -96,17 +105,19 @@
 
   function renderItemList() {
     const box = $("itemList");
+    const count = $("itemCount");
+    if (count) count.textContent = `共 ${state.items.length} 条`;
     if (!state.items.length) {
-      box.innerHTML = `<div class="detail-empty">暂无启事，登录后可以发布一条。</div>`;
+      box.innerHTML = `<div class="empty">暂无启事。登录后可在右侧发布一条。</div>`;
       return;
     }
     box.innerHTML = state.items
       .map(
         (item) => `
-      <button type="button" class="item ${item.id === state.selectedId ? "active" : ""}" data-id="${item.id}">
+      <button type="button" class="item ${item.type === "LOST" ? "lost" : "found"} ${item.id === state.selectedId ? "active" : ""}" data-id="${item.id}">
         <div class="title">${escapeHtml(item.title)}</div>
-        ${typeBadge(item.type)}
-        <div class="meta">#${item.id} · ${escapeHtml(item.location || "地点未填")} · 发布者 ${item.userId} · ${statusBadge(item.status)}</div>
+        <div>${typeBadge(item.type)} ${statusBadge(item.status)}</div>
+        <div class="meta">编号 ${item.id} · ${escapeHtml(item.location || "地点未填")} · 发布者 ${item.userId}</div>
       </button>`
       )
       .join("");
@@ -193,6 +204,9 @@
       const tab = btn.dataset.authTab;
       $("loginForm").classList.toggle("hidden", tab !== "login");
       $("registerForm").classList.toggle("hidden", tab !== "register");
+      document.querySelectorAll("[data-auth-tab]").forEach((el) => {
+        el.classList.toggle("is-on", el.dataset.authTab === tab);
+      });
     });
   });
 
@@ -255,6 +269,7 @@
       });
       toast(`已发布 #${item.id}`);
       e.target.reset();
+      showView("board");
       await loadItems();
       await selectItem(item.id);
     } catch (err) {
@@ -287,6 +302,19 @@
   $("filterType").addEventListener("change", () => loadItems().catch((e) => toast(e.message, true)));
   $("filterStatus").addEventListener("change", () => loadItems().catch((e) => toast(e.message, true)));
   $("logoutBtn").addEventListener("click", clearSession);
+
+  function showView(name) {
+    document.querySelectorAll("[data-view-panel]").forEach((panel) => {
+      panel.classList.toggle("is-active", panel.dataset.viewPanel === name);
+    });
+    document.querySelectorAll("[data-view]").forEach((btn) => {
+      btn.classList.toggle("is-on", btn.dataset.view === name);
+    });
+  }
+
+  document.querySelectorAll("[data-view]").forEach((btn) => {
+    btn.addEventListener("click", () => showView(btn.dataset.view));
+  });
 
   renderSession();
   loadItems().catch((e) => toast(e.message, true));

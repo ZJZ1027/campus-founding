@@ -6,121 +6,147 @@
   <title>拾物志 · 校园失物招领</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Manrope:wght@400;600;700&family=Noto+Sans+SC:wght@400;600;700&family=Noto+Serif+SC:wght@500;600&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="/css/app.css"/>
 </head>
 <body>
-  <div class="bg-grid" aria-hidden="true"></div>
-  <div class="app">
-    <header class="topbar">
+  <header class="mast">
+    <div class="mast-inner">
       <div class="brand">
-        <strong>拾物志</strong>
-        <span>校园失物与拾物 · 一站发布与认领</span>
+        <div class="emblem" aria-hidden="true">拾</div>
+        <div>
+          <strong>拾物志</strong>
+          <span>学生事务处 · 失物招领</span>
+        </div>
       </div>
+      <nav class="mast-nav">
+        <button type="button" class="nav-btn is-on" data-view="board">布告栏</button>
+        <button type="button" class="nav-btn" data-view="publish">发布启事</button>
+        <button type="button" class="nav-btn" data-view="account">账号</button>
+      </nav>
       <div class="session" id="sessionBox">
         <span class="who" id="whoLabel">未登录</span>
-        <button type="button" class="btn btn-ghost" id="logoutBtn">退出</button>
+        <button type="button" class="btn btn-line" id="logoutBtn">退出</button>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <section class="hero">
-      <div class="hero-copy">
-        <h1>拾物志</h1>
-        <p>把丢失与拾到的物件贴上布告栏。登录后发布，他人发起认领，发布者确认即可闭环。</p>
+  <main class="page">
+    <section class="banner">
+      <p class="crumb">首页 / 校园服务 / 失物招领</p>
+      <div class="banner-row">
+        <div>
+          <h1>校园失物招领</h1>
+          <p>登记丢失或拾获的物品。他人发起认领后，由发布者核对并确认，完成闭环。</p>
+        </div>
+        <ul class="steps">
+          <li><em>01</em>登录发布</li>
+          <li><em>02</em>发起认领</li>
+          <li><em>03</em>发布者确认</li>
+        </ul>
       </div>
-      <div class="hero-visual" role="img" aria-label="布告栏插画"></div>
     </section>
 
-    <div class="layout">
-      <aside class="stack">
-        <section class="panel" id="authPanel">
-          <h2>账号</h2>
-          <div class="row" style="margin-bottom:10px;">
-            <button type="button" class="btn btn-ghost" data-auth-tab="login">登录</button>
-            <button type="button" class="btn btn-ghost" data-auth-tab="register">注册</button>
-          </div>
-          <form id="loginForm" class="stack">
-            <label>用户名 <input name="username" required autocomplete="username"/></label>
-            <label>密码 <input name="password" type="password" required autocomplete="current-password"/></label>
-            <button class="btn btn-primary" type="submit">登录并保存 Token</button>
-          </form>
-          <form id="registerForm" class="stack hidden">
-            <label>用户名 <input name="username" required minlength="3"/></label>
-            <label>密码 <input name="password" type="password" required minlength="6"/></label>
-            <label>昵称 <input name="nickname" required/></label>
-            <button class="btn btn-primary" type="submit">注册</button>
-          </form>
-        </section>
-
-        <section class="panel">
-          <h2>发布启事</h2>
-          <form id="createForm" class="stack">
-            <label>类型
-              <select name="type" required>
-                <option value="LOST">失物 LOST</option>
-                <option value="FOUND">拾物 FOUND</option>
-              </select>
-            </label>
-            <label>标题 <input name="title" required maxlength="100" placeholder="例如：丢失校园卡"/></label>
-            <label>描述 <textarea name="description" maxlength="500" placeholder="特征、时间等"></textarea></label>
-            <label>地点 <input name="location" maxlength="100" placeholder="例如：图书馆一楼"/></label>
-            <button class="btn btn-primary" type="submit">发布</button>
-          </form>
-        </section>
-      </aside>
-
-      <main class="stack">
-        <section class="panel">
+    <div class="view is-active" data-view-panel="board">
+    <div class="board-row">
+      <section class="panel board" id="board">
+        <div class="panel-head">
           <h2>布告栏</h2>
-          <div class="filters">
+          <span class="hint" id="itemCount">—</span>
+        </div>
+        <div class="filters">
+          <label>类型
             <select id="filterType">
-              <option value="">全部类型</option>
+              <option value="">全部</option>
               <option value="LOST">失物</option>
               <option value="FOUND">拾物</option>
             </select>
+          </label>
+          <label>状态
             <select id="filterStatus">
-              <option value="">全部状态</option>
-              <option value="OPEN">开放 OPEN</option>
-              <option value="CLAIMED">已认领 CLAIMED</option>
+              <option value="">全部</option>
+              <option value="OPEN">招领中</option>
+              <option value="CLAIMED">已认领</option>
             </select>
-            <button type="button" class="btn btn-ghost" id="refreshBtn">刷新</button>
+          </label>
+          <button type="button" class="btn btn-ghost" id="refreshBtn">刷新</button>
+        </div>
+        <div class="item-list" id="itemList"></div>
+      </section>
+
+      <section class="panel detail" id="detailPanel">
+        <div class="panel-head"><h2>启事详情</h2></div>
+        <div class="empty" id="detailEmpty">在布告栏点一条启事，这里查看说明并发起认领。</div>
+        <div id="detailBody" class="hidden">
+          <div class="detail-top">
+            <h3 id="detailTitle"></h3>
+            <div class="badges" id="detailBadges"></div>
           </div>
-          <div class="item-list" id="itemList"></div>
-        </section>
-
-        <section class="panel detail" id="detailPanel">
-          <div class="detail-empty" id="detailEmpty">点左侧列表中的一条启事，查看详情与认领。</div>
-          <div id="detailBody" class="hidden">
-            <div class="row" style="justify-content:space-between;align-items:flex-start;">
-              <h3 id="detailTitle"></h3>
-              <div class="row" id="detailBadges"></div>
-            </div>
-            <p class="desc" id="detailDesc"></p>
-            <dl class="kv">
-              <dt>编号</dt><dd id="detailId"></dd>
-              <dt>发布者</dt><dd id="detailUser"></dd>
-              <dt>地点</dt><dd id="detailLoc"></dd>
-              <dt>时间</dt><dd id="detailTime"></dd>
-            </dl>
-
-            <div class="claim-box" id="applyBox">
-              <h2 style="font-size:1.1rem;">发起认领</h2>
-              <form id="claimForm" class="stack">
-                <label>说明 <textarea name="message" maxlength="255" placeholder="说明特征，便于发布者确认"></textarea></label>
-                <button class="btn btn-primary" type="submit">提交认领</button>
-              </form>
-            </div>
-
-            <div class="claim-box">
-              <h2 style="font-size:1.1rem;">认领列表</h2>
-              <div id="claimList"></div>
-            </div>
+          <p class="desc" id="detailDesc"></p>
+          <dl class="kv">
+            <dt>编号</dt><dd id="detailId"></dd>
+            <dt>发布者</dt><dd id="detailUser"></dd>
+            <dt>地点</dt><dd id="detailLoc"></dd>
+            <dt>时间</dt><dd id="detailTime"></dd>
+          </dl>
+          <div class="claim-box" id="applyBox">
+            <h3>发起认领</h3>
+            <form id="claimForm" class="form">
+              <label>说明 <textarea name="message" maxlength="255" placeholder="描述物品特征，便于发布者确认"></textarea></label>
+              <button class="btn btn-primary" type="submit">提交认领</button>
+            </form>
           </div>
-        </section>
-      </main>
+          <div class="claim-box">
+            <h3>认领记录</h3>
+            <div id="claimList"></div>
+          </div>
+        </div>
+      </section>
     </div>
-  </div>
+    </div>
 
+    <section class="panel view view-card" data-view-panel="publish" id="publish">
+      <div class="panel-head"><h2>发布启事</h2></div>
+      <form id="createForm" class="form">
+        <label>类型
+          <select name="type" required>
+            <option value="LOST">失物 · 我丢了</option>
+            <option value="FOUND">拾物 · 我捡到了</option>
+          </select>
+        </label>
+        <label>标题 <input name="title" required maxlength="100" placeholder="例如：图书馆丢失校园卡"/></label>
+        <label>描述 <textarea name="description" maxlength="500" placeholder="时间、特征、联系方式注意保护隐私"></textarea></label>
+        <label>地点 <input name="location" maxlength="100" placeholder="例如：一食堂二楼"/></label>
+        <button class="btn btn-primary" type="submit">发布到布告栏</button>
+      </form>
+    </section>
+
+    <section class="panel view view-card" data-view-panel="account" id="account">
+      <div class="panel-head">
+        <h2>账号</h2>
+        <div class="tabs">
+          <button type="button" class="tab is-on" data-auth-tab="login">登录</button>
+          <button type="button" class="tab" data-auth-tab="register">注册</button>
+        </div>
+      </div>
+      <form id="loginForm" class="form">
+        <label>用户名 <input name="username" required autocomplete="username" placeholder="学号或用户名"/></label>
+        <label>密码 <input name="password" type="password" required autocomplete="current-password" placeholder="请输入密码"/></label>
+        <button class="btn btn-primary" type="submit">登录</button>
+      </form>
+      <form id="registerForm" class="form hidden">
+        <label>用户名 <input name="username" required minlength="3" placeholder="至少 3 位"/></label>
+        <label>密码 <input name="password" type="password" required minlength="6" placeholder="至少 6 位"/></label>
+        <label>昵称 <input name="nickname" required placeholder="展示名称"/></label>
+        <button class="btn btn-primary" type="submit">注册</button>
+      </form>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>拾物志 · 校园失物招领演示</span>
+    <span>请当面核对接物品特征，勿在启事中留下完整证件号</span>
+  </footer>
   <div class="toast" id="toast"></div>
   <script src="/js/app.js"></script>
 </body>
