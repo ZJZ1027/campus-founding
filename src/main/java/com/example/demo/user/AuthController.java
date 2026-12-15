@@ -2,10 +2,7 @@ package com.example.demo.user;
 
 import com.example.demo.common.ApiResult;
 import jakarta.validation.Valid;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
@@ -27,5 +24,11 @@ public class AuthController {
     @PostMapping("/login")
     public ApiResult<Map<String, Object>> login(@Valid @RequestBody LoginRequest request) {
         return ApiResult.ok(authService.login(request));
+    }
+
+    @PostMapping("/logout")
+    public ApiResult<Void> logout(@RequestHeader("X-Token") String token){
+        authService.logout(token);
+        return ApiResult.ok(null);
     }
 }

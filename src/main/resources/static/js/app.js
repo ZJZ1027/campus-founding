@@ -28,9 +28,19 @@
     renderSession();
   }
 
-  function clearSession() {
+  async function clearSession() {
+    let serverOk = true;
+    try {
+      if (state.token) {
+        await api("/api/auth/logout", { method: "POST", auth: true });
+      }
+    } catch (e) {
+      // 服务端删 Key 失败时仍清本地，避免页面卡在“已登录”
+      serverOk = false;
+      toast(e.message || "服务端退出失败，已清除本地登录", true);
+    }
     saveSession({ token: "", userId: "", nickname: "" });
-    toast("已退出（Token 已清除）");
+    if (serverOk) toast("已退出");
   }
 
   function renderSession() {

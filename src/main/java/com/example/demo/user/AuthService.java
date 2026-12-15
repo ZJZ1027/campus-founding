@@ -3,6 +3,7 @@ package com.example.demo.user;
 import com.example.demo.common.BusinessException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -23,6 +24,8 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final StringRedisTemplate stringRedisTemplate;
+    BCryptPasswordEncoder bCryptPasswordEncoder=new BCryptPasswordEncoder();
+
 
     /**
      * 简易登录态：token → userId（第一版不必上 JWT）
@@ -42,7 +45,7 @@ public class AuthService {
         }
         UserEntity user = new UserEntity();
         user.setUsername(request.getUsername());
-        user.setPassword(request.getPassword());
+        user.setPassword(bCryptPasswordEncoder.encode(request.getPassword()));
         user.setNickname(request.getNickname());
         userRepository.save(user);
         return Map.of(
@@ -57,7 +60,7 @@ public class AuthService {
      */
     public Map<String, Object> login(LoginRequest request) {
         UserEntity user=userRepository.findByUsername(request.getUsername()).orElseThrow(()->new BusinessException("用户名或密码错误"));
-        if(!user.getPassword().equals(request.getPassword())) {
+        if(!bCryptPasswordEncoder.matches(request.getPassword(),user.getPassword())) {
             throw new BusinessException("用户名或密码错误");
         }
         String token = UUID.randomUUID().toString();
@@ -76,5 +79,9 @@ public class AuthService {
             throw new BusinessException("请先登录");
         }
         return Long.valueOf(value);
+    }
+
+    public void logout(String token){
+        stringRedisTemplate.delete(tokenPrefix+token);
     }
 }
