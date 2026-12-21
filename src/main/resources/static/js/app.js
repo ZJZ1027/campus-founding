@@ -47,9 +47,21 @@
     const label = $("whoLabel");
     if (state.token) {
       label.textContent = `${state.nickname || "用户"} · id ${state.userId}`;
+      label.classList.remove("is-guest");
     } else {
       label.textContent = "未登录";
+      label.classList.add("is-guest");
     }
+    $("logoutBtn").classList.toggle("hidden", !state.token);
+  }
+
+  function goLogin() {
+    showView("account");
+    $("loginForm").classList.remove("hidden");
+    $("registerForm").classList.add("hidden");
+    document.querySelectorAll("[data-auth-tab]").forEach((el) => {
+      el.classList.toggle("is-on", el.dataset.authTab === "login");
+    });
   }
 
   async function api(path, options = {}) {
@@ -70,6 +82,9 @@
     }
     if (!res.ok || (body && typeof body.code === "number" && body.code !== 0)) {
       const msg = (body && body.message) || `请求失败 (${res.status})`;
+      if (msg === "请先登录" && state.token) {
+        saveSession({ token: "", userId: "", nickname: "" });
+      }
       throw new Error(msg);
     }
     return body ? body.data : null;
@@ -151,8 +166,12 @@
     $("detailLoc").textContent = item.location || "—";
     $("detailTime").textContent = item.createdAt || "—";
 
-    const canApply = item.status === "OPEN" && state.token && String(item.userId) !== state.userId;
+    const isOpen = item.status === "OPEN";
+    const isOwner = state.token && String(item.userId) === state.userId;
+    const canApply = isOpen && state.token && !isOwner;
+    const needLoginToApply = isOpen && !state.token;
     $("applyBox").classList.toggle("hidden", !canApply);
+    $("guestApplyBox").classList.toggle("hidden", !needLoginToApply);
 
     const claims = (await api(`/api/claims?itemId=${id}`)) || [];
     renderClaims(claims, item);
@@ -265,6 +284,11 @@
 
   $("createForm").addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (!state.token) {
+      toast("请先登录", true);
+      goLogin();
+      return;
+    }
     const fd = new FormData(e.target);
     try {
       const item = await api("/api/items", {
@@ -289,6 +313,11 @@
 
   $("claimForm").addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (!state.token) {
+      toast("请先登录", true);
+      goLogin();
+      return;
+    }
     if (!state.selectedId) return;
     const fd = new FormData(e.target);
     try {
@@ -312,6 +341,9 @@
   $("filterType").addEventListener("change", () => loadItems().catch((e) => toast(e.message, true)));
   $("filterStatus").addEventListener("change", () => loadItems().catch((e) => toast(e.message, true)));
   $("logoutBtn").addEventListener("click", clearSession);
+  $("whoLabel").addEventListener("click", () => {
+    if (!state.token) goLogin();
+  });
 
   function showView(name) {
     document.querySelectorAll("[data-view-panel]").forEach((panel) => {
@@ -323,9 +355,40 @@
   }
 
   document.querySelectorAll("[data-view]").forEach((btn) => {
-    btn.addEventListener("click", () => showView(btn.dataset.view));
+    btn.addEventListener("click", () => {
+      if (btn.dataset.view === "publish" && !state.token) {
+        toast("请先登录", true);
+        goLogin();
+        return;
+      }
+      showView(btn.dataset.view);
+    });
   });
 
-  renderSession();
-  loadItems().catch((e) => toast(e.message, true));
+  $("guestApplyBtn").addEventListener("click", () => {
+    toast("请先登录", true);
+    goLogin();
+  });
+
+  async function restoreSession() {
+    if (!state.token) {
+      renderSession();
+      return;
+    }
+    try {
+      const me = await api("/api/auth/me", { auth: true });
+      saveSession({
+        token: state.token,
+        userId: me.userId,
+        nickname: me.nickname,
+      });
+    } catch {
+      saveSession({ token: "", userId: "", nickname: "" });
+    }
+  }
+
+  restoreSession()
+    .catch(() => saveSession({ token: "", userId: "", nickname: "" }))
+    .then(() => loadItems())
+    .catch((e) => toast(e.message, true));
 })();

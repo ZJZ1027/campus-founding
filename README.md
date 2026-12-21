@@ -200,6 +200,7 @@ TTL     app.auth.token-ttl，默认 1 天
 |------|------|------|----------|
 | POST | `/api/auth/register` | 注册 | 否 |
 | POST | `/api/auth/login` | 登录，返回 token | 否 |
+| GET | `/api/auth/me` | 校验当前 Token，返回 userId / nickname | 是 |
 | POST | `/api/items` | 发布启事 | 是 |
 | GET | `/api/items` | 列表，可按 `type`、`status` 筛选 | 否 |
 | GET | `/api/items/{id}` | 详情 | 否 |

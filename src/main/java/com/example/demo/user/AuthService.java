@@ -84,4 +84,17 @@ public class AuthService {
     public void logout(String token){
         stringRedisTemplate.delete(tokenPrefix+token);
     }
+
+    /** Token 仍有效时返回当前用户；过期或不存在则抛「请先登录」 */
+    public Map<String, Object> currentUser(Long userId) {
+        if (userId == null) {
+            throw new BusinessException("请先登录");
+        }
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException("请先登录"));
+        return Map.of(
+                "userId", user.getId(),
+                "nickname", user.getNickname()
+        );
+    }
 }

@@ -3,6 +3,7 @@ package com.example.demo.claim;
 import com.example.demo.common.BusinessException;
 import com.example.demo.item.ItemEntity;
 import com.example.demo.item.ItemRepository;
+import com.example.demo.item.ItemService;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,10 +28,14 @@ public class ClaimService {
 
     private final ClaimRepository claimRepository;
     private final ItemRepository itemRepository;
+    private final ItemService itemService;
 
-    public ClaimService(ClaimRepository claimRepository, ItemRepository itemRepository) {
+    public ClaimService(ClaimRepository claimRepository,
+                        ItemRepository itemRepository,
+                        ItemService itemService) {
         this.claimRepository = claimRepository;
         this.itemRepository = itemRepository;
+        this.itemService = itemService;
     }
 
     /** 按物品查看认领列表（供前端使用） */
@@ -107,6 +112,8 @@ public class ClaimService {
             other.setStatus("REJECTED");
             claimRepository.save(other);
         }
+        // 物品已变为 CLAIMED，删掉详情缓存，下次读取回源 MySQL
+        itemService.evictDetail(item.getId());
         return claim;
     }
 

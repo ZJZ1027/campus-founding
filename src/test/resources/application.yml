@@ -21,8 +21,10 @@ spring:
     console:
       enabled: false
 
-# AuthService 的 @Value 需要这些键；测试 yml 优先级高时别漏掉
+# AuthService / ItemService 的 @Value 需要这些键；测试 yml 优先级高时别漏掉
 app:
   auth:
     token-prefix: "login:token:"
     token-ttl: 1d
+  cache:
+    item-detail-ttl: 2m

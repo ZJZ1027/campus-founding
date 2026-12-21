@@ -27,6 +27,9 @@ app:
   auth:
     token-prefix: "login:token:"
     token-ttl: 1d
+  cache:
+    # 详情缓存短 TTL：丢了可回源 MySQL；和登录 Token 的长 TTL 区分开
+    item-detail-ttl: 2m
 # 若暂时没有 MySQL，可改用下面这段（并注释掉上面 mysql 数据源），仅作本地练手：
 # spring:
 #   datasource:

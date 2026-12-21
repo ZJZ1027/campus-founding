@@ -31,4 +31,10 @@ public class AuthController {
         authService.logout(token);
         return ApiResult.ok(null);
     }
+
+    @GetMapping("/me")
+    public ApiResult<Map<String, Object>> me(jakarta.servlet.http.HttpServletRequest request) {
+        Long userId = (Long) request.getAttribute("userId");
+        return ApiResult.ok(authService.currentUser(userId));
+    }
 }
